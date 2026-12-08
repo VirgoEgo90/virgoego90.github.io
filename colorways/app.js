@@ -301,6 +301,74 @@
     els.paletteName.textContent = state.name;
     const theme = themeById(state.themeId);
     els.themeNote.textContent = theme.desc;
+    document.querySelectorAll("#grad-glow stop").forEach((stop) => {
+      stop.setAttribute("stop-color", field);
+    });
+    renderStrip();
+  }
+
+  function gradientStops() {
+    return state.colors
+      .map((c, i) => `${c} ${Math.round((i / (state.colors.length - 1)) * 100)}%`)
+      .join(", ");
+  }
+
+  function renderStrip() {
+    if (!els.paletteStrip) return;
+    els.paletteStrip.style.background = `linear-gradient(90deg, ${gradientStops()})`;
+    els.paletteStrip.setAttribute(
+      "aria-label",
+      `Current palette gradient: ${ROLES.map((r, i) => `${r.label} ${state.colors[i]}`).join(", ")}`
+    );
+  }
+
+  function cssGradient() {
+    const stops = state.colors
+      .map((c, i) => `${c.toUpperCase()} ${Math.round((i / (state.colors.length - 1)) * 100)}%`)
+      .join(", ");
+    return `background: linear-gradient(90deg, ${stops});`;
+  }
+
+  async function downloadStrip() {
+    const width = 1500;
+    const height = 340;
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#070709";
+    ctx.fillRect(0, 0, width, height);
+    const grad = ctx.createLinearGradient(60, 0, width - 60, 0);
+    state.colors.forEach((c, i) => {
+      grad.addColorStop(i / (state.colors.length - 1), c);
+    });
+    ctx.fillStyle = grad;
+    ctx.fillRect(60, 50, width - 120, 130);
+    ctx.strokeStyle = "rgba(255,255,255,0.18)";
+    ctx.strokeRect(60.5, 50.5, width - 121, 129);
+    const seg = (width - 120) / state.colors.length;
+    state.colors.forEach((color, i) => {
+      const x = 60 + i * seg;
+      ctx.fillStyle = "#9a9486";
+      ctx.font = "500 17px 'Sora', sans-serif";
+      ctx.fillText(ROLES[i].label.toUpperCase(), x + 4, 232);
+      ctx.fillStyle = "#f3ead7";
+      ctx.font = "500 21px 'IBM Plex Mono', monospace";
+      ctx.fillText(color.toUpperCase(), x + 4, 264);
+    });
+    ctx.fillStyle = "#9a9486";
+    ctx.font = "400 16px 'Sora', sans-serif";
+    ctx.fillText(`${state.name}  ·  Neon Sankofa Colorways — ${themeById(state.themeId).name}`, 60, 312);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    const a = document.createElement("a");
+    const slug = state.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    a.href = URL.createObjectURL(blob);
+    a.download = `neon-sankofa-${slug || "palette"}-strip.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast("Palette strip PNG downloaded.");
   }
 
   function setGradient(id, a, b, c) {
@@ -599,6 +667,10 @@
     });
 
     els.btnCopyAll.addEventListener("click", () => copyText(allHexBlock(), "All hex codes copied."));
+    if (els.btnCopyCss) els.btnCopyCss.addEventListener("click", () => copyText(cssGradient(), "CSS gradient copied."));
+    if (els.btnDownloadStrip) els.btnDownloadStrip.addEventListener("click", () => {
+      downloadStrip().catch(() => toast("Could not download the strip."));
+    });
     els.btnExport.addEventListener("click", () => {
       exportPng().catch(() => toast("Could not export the PNG."));
     });
@@ -673,6 +745,9 @@
     els.btnGenerate = document.getElementById("btn-generate");
     els.btnSurprise = document.getElementById("btn-surprise");
     els.btnCopyAll = document.getElementById("btn-copy-all");
+    els.paletteStrip = document.getElementById("palette-strip");
+    els.btnCopyCss = document.getElementById("btn-copy-css");
+    els.btnDownloadStrip = document.getElementById("btn-download-strip");
     els.btnExport = document.getElementById("btn-export");
     els.btnRename = document.getElementById("btn-rename");
     els.toast = document.getElementById("toast");

@@ -102,6 +102,17 @@
                   <stop offset="0" stop-color="#f3f1ea" />
                   <stop offset="1" stop-color="#9aa0ac" />
                 </linearGradient>
+                <linearGradient id="grad-sheen" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#ffffff" stop-opacity="0" />
+                  <stop offset="0.38" stop-color="#ffffff" stop-opacity="0.13" />
+                  <stop offset="0.55" stop-color="#ffffff" stop-opacity="0" />
+                  <stop offset="1" stop-color="#000000" stop-opacity="0.16" />
+                </linearGradient>
+                <radialGradient id="grad-glow" cx="0.5" cy="0.5" r="0.5">
+                  <stop offset="0" stop-color="#24355c" stop-opacity="0.5" />
+                  <stop offset="0.6" stop-color="#24355c" stop-opacity="0.18" />
+                  <stop offset="1" stop-color="#24355c" stop-opacity="0" />
+                </radialGradient>
                 <clipPath id="clip-body">
                   <path d="M140 80C118 74 100 86 88 102C80 116 86 130 114 156L118 250C116 272 108 298 102 320L86 592C84 608 96 618 114 618H138C150 618 154 606 152 592L160 338H160L168 592C166 606 170 618 182 618H206C224 618 236 608 234 592L218 320C212 298 204 272 202 250L206 156C234 130 240 116 232 102C220 86 202 74 180 80C170 90 150 90 140 80Z" />
                 </clipPath>
@@ -116,6 +127,9 @@
                 <line x1="48" y1="622" x2="272" y2="622" />
               </g>
 
+              <ellipse class="stage-glow" cx="160" cy="330" rx="150" ry="292" fill="url(#grad-glow)" aria-hidden="true" />
+              <ellipse class="stage-floor" cx="160" cy="620" rx="104" ry="9" fill="#000000" opacity="0.45" aria-hidden="true" />
+
               <g filter="url(#soft-shadow)">
                 <!-- ground: sleeveless jumpsuit with an open neckline (background shows through the collar) -->
                 <path class="part part-ground" data-role="ground" fill="url(#grad-ground)" d="M140 80C118 74 100 86 88 102C80 116 86 130 114 156L118 250C116 272 108 298 102 320L86 592C84 608 96 618 114 618H138C150 618 154 606 152 592L160 338H160L168 592C166 606 170 618 182 618H206C224 618 236 608 234 592L218 320C212 298 204 272 202 250L206 156C234 130 240 116 232 102C220 86 202 74 180 80C170 90 150 90 140 80Z" />
@@ -124,6 +138,7 @@
                 <g clip-path="url(#clip-body)">
                   <path class="part part-field" data-role="field" fill="url(#grad-field)" opacity="0.94" d="M100 158L124 152L132 250C136 280 128 310 122 340L104 592H82L98 326C96 290 96 230 100 158Z" />
                   <path class="part part-field" data-role="field" fill="url(#grad-field)" opacity="0.94" d="M220 158L196 152L188 250C184 280 192 310 198 340L216 592H238L222 326C224 290 224 230 220 158Z" />
+                  <path class="sheen" d="M140 80C118 74 100 86 88 102C80 116 86 130 114 156L118 250C116 272 108 298 102 320L86 592C84 608 96 618 114 618H138C150 618 154 606 152 592L160 338H160L168 592C166 606 170 618 182 618H206C224 618 236 608 234 592L218 320C212 298 204 272 202 250L206 156C234 130 240 116 232 102C220 86 202 74 180 80C170 90 150 90 140 80Z" fill="url(#grad-sheen)" aria-hidden="true" />
                 </g>
 
                 <!-- stand collar: band with a wide neck opening -->
@@ -176,6 +191,11 @@
         <div class="palette-actions">
           <button type="button" class="btn btn-ghost" id="btn-copy-all">Copy all hex</button>
           <button type="button" class="btn btn-gold" id="btn-export">Export PNG</button>
+        </div>
+        <div class="palette-strip" id="palette-strip" role="img" aria-label="Current palette as a gradient strip"></div>
+        <div class="palette-strip-actions">
+          <button type="button" class="btn-text" id="btn-copy-css">Copy CSS gradient</button>
+          <button type="button" class="btn-text" id="btn-download-strip">Download strip PNG</button>
         </div>
         <p class="palette-shop"><a href="https://payhip.com/b/kPBD1">Get this palette for Procreate/Adobe — $4</a></p>
 
