@@ -204,8 +204,9 @@ table.plain th { color: var(--mute); font-weight: 500; font-size: .78rem; letter
   .ws-grid td { width: 22px; height: 22px; font-size: 12px; }
   .countdown { grid-template-columns: repeat(2, 1fr); }
 }
+@page { margin: 11mm; }
 @media print {
-  body { background: #fff; color: #111; }
+  body { background: #fff; color: #111; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   header.top, .hero, .howto, .cta, footer.site, .no-print, .actions, .note, nav { display: none !important; }
   .panel, .sheet { border: 0; background: #fff; padding: 0; color: #111; box-shadow: none; }
   .wrap, .narrow { width: auto; margin: 0; }
