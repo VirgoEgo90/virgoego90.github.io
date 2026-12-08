@@ -130,6 +130,7 @@
     lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="1.6"/><path d="M8.5 11V8.2a3.5 3.5 0 0 1 7 0V11"/></svg>',
     unlock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="1.6"/><path d="M8.5 11V8.2a3.5 3.5 0 0 1 6.4-1.9"/></svg>',
     copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="11" height="13" rx="1.6"/><path d="M5 16V5.8A1.8 1.8 0 0 1 6.8 4H16"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7"/></svg>',
   };
 
   const state = {
@@ -432,6 +433,18 @@
     state.colors = generateColors(state.themeId, state.colors, state.locked);
     if (!nameWasCustom()) state.name = makeName(state.themeId, state.serial);
     renderAll();
+    if (els.silhouetteWrap) {
+      els.silhouetteWrap.classList.remove("is-refreshing");
+      void els.silhouetteWrap.offsetWidth;
+      els.silhouetteWrap.classList.add("is-refreshing");
+      clearTimeout(generate._pulseT);
+      generate._pulseT = setTimeout(() => els.silhouetteWrap.classList.remove("is-refreshing"), 400);
+    }
+    if (els.btnGenerate) {
+      els.btnGenerate.classList.add("is-busy");
+      clearTimeout(generate._busyT);
+      generate._busyT = setTimeout(() => els.btnGenerate.classList.remove("is-busy"), 320);
+    }
   }
 
   let customName = false;
@@ -446,6 +459,18 @@
     toast._t = setTimeout(() => {
       els.toast.hidden = true;
     }, 2200);
+  }
+
+  function flashCopied(btn) {
+    if (!btn || btn.classList.contains("is-copied")) return;
+    const original = btn.innerHTML;
+    btn.classList.add("is-copied");
+    if (btn.classList.contains("btn-copy")) btn.innerHTML = ICONS.check;
+    clearTimeout(btn._copyT);
+    btn._copyT = setTimeout(() => {
+      btn.classList.remove("is-copied");
+      if (btn.classList.contains("btn-copy")) btn.innerHTML = original;
+    }, 1200);
   }
 
   async function copyText(text, okMessage) {
@@ -600,6 +625,7 @@
       if (copyBtn) {
         const i = Number(copyBtn.dataset.index);
         copyText(state.colors[i].toUpperCase(), `${ROLES[i].label} ${state.colors[i].toUpperCase()} copied.`);
+        flashCopied(copyBtn);
       }
     });
 
@@ -666,8 +692,14 @@
       if (row) row.focus();
     });
 
-    els.btnCopyAll.addEventListener("click", () => copyText(allHexBlock(), "All hex codes copied."));
-    if (els.btnCopyCss) els.btnCopyCss.addEventListener("click", () => copyText(cssGradient(), "CSS gradient copied."));
+    els.btnCopyAll.addEventListener("click", () => {
+      copyText(allHexBlock(), "All hex codes copied.");
+      flashCopied(els.btnCopyAll);
+    });
+    if (els.btnCopyCss) els.btnCopyCss.addEventListener("click", () => {
+      copyText(cssGradient(), "CSS gradient copied.");
+      flashCopied(els.btnCopyCss);
+    });
     if (els.btnDownloadStrip) els.btnDownloadStrip.addEventListener("click", () => {
       downloadStrip().catch(() => toast("Could not download the strip."));
     });
@@ -740,6 +772,7 @@
     els.themeCount = document.getElementById("theme-count");
     els.themeNote = document.getElementById("theme-note");
     els.swatches = document.getElementById("swatches");
+    els.silhouetteWrap = document.getElementById("silhouette-wrap");
     els.paletteName = document.getElementById("palette-name");
     els.stageName = document.getElementById("stage-name");
     els.btnGenerate = document.getElementById("btn-generate");

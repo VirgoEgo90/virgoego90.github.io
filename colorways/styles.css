@@ -25,6 +25,9 @@
   --radius: 14px;
   --header-h: 4.25rem;
   --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  --elev-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.28);
+  --elev-2: 0 2px 4px rgba(0, 0, 0, 0.45), 0 20px 48px rgba(0, 0, 0, 0.4);
+  --ring: 0 0 0 3px rgba(232, 197, 71, 0.35);
 }
 
 *,
@@ -95,6 +98,11 @@ a:hover {
   outline-offset: 3px;
 }
 
+::selection {
+  background: rgba(212, 160, 23, 0.85);
+  color: #16120a;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -119,9 +127,11 @@ a:hover {
   gap: 1rem;
   min-height: var(--header-h);
   padding: 0.75rem 1.5rem;
-  background: rgba(7, 7, 9, 0.78);
-  backdrop-filter: blur(16px);
+  background: rgba(7, 7, 9, 0.82);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
   border-bottom: 1px solid var(--line-weak);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px rgba(0, 0, 0, 0.35);
 }
 
 .wordmark {
@@ -231,7 +241,7 @@ a:hover {
   border: 1px solid var(--line-weak);
   border-radius: var(--radius);
   padding: 1.15rem 1.15rem 1.25rem;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .panel-head {
@@ -370,11 +380,21 @@ a:hover {
   cursor: pointer;
   font-weight: 500;
   letter-spacing: 0.04em;
-  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  transition: transform 0.16s ease, opacity 0.16s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+  will-change: transform;
 }
 
 .btn:active {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.99);
+}
+
+.btn .btn-ico {
+  flex: 0 0 auto;
+}
+
+.btn-gold.is-busy {
+  opacity: 0.72;
+  pointer-events: none;
 }
 
 .btn kbd {
@@ -389,6 +409,12 @@ a:hover {
 .btn-gold {
   background: linear-gradient(180deg, var(--gold-soft), var(--gold));
   color: #1a1406;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -1px 0 rgba(0, 0, 0, 0.18), 0 8px 20px rgba(212, 160, 23, 0.22);
+}
+
+.btn-gold:focus-visible {
+  box-shadow: var(--ring), inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 20px rgba(212, 160, 23, 0.22);
+  outline: none;
 }
 
 .btn-gold:hover {
@@ -399,6 +425,7 @@ a:hover {
   background: transparent;
   border-color: var(--line);
   color: var(--cream);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .btn-ghost:hover {
@@ -437,8 +464,11 @@ a:hover {
 
 .stage-frame {
   position: relative;
+  box-shadow: var(--elev-2), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   background:
-    linear-gradient(180deg, rgba(16, 16, 20, 0.5), rgba(7, 7, 9, 0.2)),
+    radial-gradient(115% 52% at 50% 26%, rgba(255, 244, 214, 0.08), transparent 60%),
+    radial-gradient(85% 55% at 50% 44%, rgba(42, 63, 143, 0.20), transparent 66%),
+    linear-gradient(180deg, #17171d 0%, #101014 56%, #0b0b0e 79%, #08080a 100%),
     repeating-linear-gradient(
       90deg,
       transparent 0,
@@ -468,6 +498,38 @@ a:hover {
   border-radius: 10px;
   pointer-events: none;
   opacity: 0.45;
+  z-index: 2;
+}
+
+.stage-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 110px rgba(0, 0, 0, 0.55), inset 0 -60px 90px rgba(0, 0, 0, 0.35);
+  z-index: 2;
+}
+
+.stage-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--gold-soft);
+}
+
+.stage-live i {
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 99px;
+  background: var(--gold-soft);
+  box-shadow: 0 0 8px rgba(232, 197, 71, 0.8);
+  animation: live-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes live-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
 }
 
 .stage-meta {
@@ -480,19 +542,31 @@ a:hover {
   text-transform: uppercase;
   color: var(--chrome-dim);
   position: relative;
-  z-index: 1;
+  z-index: 3;
 }
 
 .silhouette-wrap {
   display: grid;
   place-items: center;
   padding: 0.5rem 0;
+  position: relative;
+  z-index: 1;
+}
+
+.silhouette-wrap.is-refreshing .silhouette {
+  animation: stage-pulse 0.38s ease;
+}
+
+@keyframes stage-pulse {
+  0% { opacity: 0.82; transform: scale(0.996); }
+  100% { opacity: 1; transform: scale(1); }
 }
 
 .silhouette {
   width: min(100%, 22rem);
   height: auto;
   overflow: visible;
+  transition: opacity 0.3s ease;
 }
 
 .silhouette .part {
@@ -551,11 +625,12 @@ a:hover {
   grid-template-columns: 3.1rem 1fr auto auto;
   gap: 0.7rem;
   align-items: center;
-  padding: 0.35rem;
+  padding: 0.45rem;
   border-radius: 12px;
   border: 1px solid var(--line-weak);
   background: rgba(7, 7, 9, 0.4);
-  transition: border-color 0.15s ease, background 0.15s ease;
+  box-shadow: var(--elev-1);
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
 }
 
 .swatch.is-hot,
@@ -634,6 +709,20 @@ a:hover {
   background: rgba(212, 160, 23, 0.08);
 }
 
+.icon-btn:active {
+  transform: scale(0.92);
+}
+
+.icon-btn.is-copied {
+  color: #1a1406;
+  background: var(--gold-soft);
+  border-color: var(--gold-soft);
+}
+
+.btn-text.is-copied {
+  color: var(--gold-soft);
+}
+
 .icon-btn svg {
   width: 1.05rem;
   height: 1.05rem;
@@ -666,12 +755,22 @@ a:hover {
 /* Palette strip */
 
 .palette-strip {
+  position: relative;
+  overflow: hidden;
   height: 2.75rem;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 10px 24px rgba(0, 0, 0, 0.35);
   transition: background 0.6s ease;
   margin-top: 0.25rem;
+}
+
+.palette-strip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.20), rgba(255, 255, 255, 0.02) 46%, rgba(0, 0, 0, 0.14));
 }
 
 .palette-strip-actions {
@@ -904,6 +1003,12 @@ a:hover {
   font-size: 0.85rem;
   font-weight: 500;
   box-shadow: var(--shadow);
+  animation: toast-in 0.22s ease;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(6px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
 }
 
 .toast[hidden] {
@@ -1013,6 +1118,21 @@ a:hover {
     grid-template-columns: 1fr;
   }
 
+  .icon-btn {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .btn-text {
+    min-height: 2.75rem;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .theme-option {
+    min-height: 2.75rem;
+  }
+
   .nav-link[href="#how"] {
     display: none;
   }
@@ -1020,5 +1140,6 @@ a:hover {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .btn, .silhouette .part, .swatch, #silhouette stop, .palette-strip, .swatch-chip, .theme-chips i { transition: none; }
+  .btn, .silhouette .part, .swatch, #silhouette stop, .palette-strip, .swatch-chip, .theme-chips i, .silhouette, .icon-btn { transition: none; }
+  .stage-live i, .silhouette-wrap.is-refreshing .silhouette, .toast { animation: none; }
 }
