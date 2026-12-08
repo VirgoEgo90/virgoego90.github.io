@@ -288,24 +288,235 @@
   }
 
   function applySilhouette() {
-    const [ground, field, accent, metal, trim] = state.colors;
-    setGradient("grad-ground", shade(ground, -8, 0), ground, shade(ground, -10, -4));
-    setGradient("grad-field", shade(field, -10, 0), field, shade(field, -12, -4));
-    setGradient("grad-accent", shade(accent, 10, 4), shade(accent, -12, 0));
-    setGradient("grad-metal", shade(metal, 12, -6), shade(metal, -16, 0));
-    document.querySelectorAll('.part-trim').forEach((el) => {
-      el.setAttribute("fill", trim);
-      el.style.color = trim;
-      el.setAttribute("stroke", trim);
-    });
     els.stageName.textContent = state.name;
     els.paletteName.textContent = state.name;
-    const theme = themeById(state.themeId);
-    els.themeNote.textContent = theme.desc;
-    document.querySelectorAll("#grad-glow stop").forEach((stop) => {
-      stop.setAttribute("stop-color", field);
-    });
+    els.themeNote.textContent = themeById(state.themeId).desc;
+    if (els.stageGlow) {
+      const g = hexToRgb(state.colors[0]);
+      els.stageGlow.style.background =
+        `radial-gradient(ellipse 72% 56% at 50% 42%, rgba(${Math.round(g.r * 255)}, ${Math.round(g.g * 255)}, ${Math.round(g.b * 255)}, 0.55) 0%, transparent 70%)`;
+    }
+    colorizeGarment();
     renderStrip();
+  }
+
+  /* ---------- real garment renderer: photo colorize engine ----------
+     The stage garment is a real photograph (garment-base.webp: a gray
+     jumpsuit on a ghost mannequin, gold collar ring + belt buckle).
+     At load we read its pixels once and precompute luminance, a shading
+     curve, and zone masks (field / accent belt band / metal / trim
+     cuffs+hems). A palette change then re-runs only the colorize pass
+     over typed arrays: each fabric pixel is multiplied by the role
+     color through the photo's own luminance, so folds, weave and tonal
+     range survive. Metal keeps its specular highlights. Background
+     pixels stay transparent so the studio stage shows through. */
+
+  const ZONE_BG = 0;
+  const ZONE_FIELD = 1;
+  const ZONE_ACCENT = 2;
+  const ZONE_METAL = 3;
+  const ZONE_TRIM = 4;
+
+  const garment = {
+    ready: false,
+    failed: false,
+    queued: false,
+    W: 0,
+    H: 0,
+    zone: null,   // Uint8Array zone per pixel
+    shade: null,  // Float32Array fabric shading multiplier per pixel
+    alpha: null,  // Uint8Array alpha per pixel (feathered silhouette edge)
+    mShade: null, // Float32Array metal brightness per pixel
+    spec: null,   // Float32Array specular keep-original factor per pixel
+    src: null,    // Uint8ClampedArray original RGB (for specular blend)
+    out: null,    // ImageData reused every pass
+    ctx: null,
+  };
+
+  function garmentInit() {
+    const img = els.garmentPhoto;
+    const canvas = els.garmentCanvas;
+    if (!img || !canvas) return;
+    garment.ctx = canvas.getContext("2d", { alpha: true });
+    const fail = () => {
+      garment.failed = true; // the <img> fallback stays visible
+    };
+    const build = () => {
+      try {
+        garmentBuild(img);
+        garment.ready = true;
+        canvas.width = garment.W;
+        canvas.height = garment.H;
+        colorizeGarment();
+        img.classList.add("is-covered");
+      } catch (err) {
+        fail();
+      }
+    };
+    if (img.complete && img.naturalWidth > 0) build();
+    else {
+      img.addEventListener("load", build, { once: true });
+      img.addEventListener("error", fail, { once: true });
+    }
+    canvas.addEventListener("click", () => {
+      const row = els.swatches.querySelector('.swatch[data-index="1"] .swatch-hex');
+      if (row) row.focus();
+    });
+    canvas.addEventListener("mouseenter", () => canvas.classList.add("is-hot"));
+    canvas.addEventListener("mouseleave", () => canvas.classList.remove("is-hot"));
+  }
+
+  function garmentBuild(img) {
+    const MAXW = 720; // >= 2x the CSS display width, so it stays retina-sharp
+    const scale = Math.min(1, MAXW / img.naturalWidth);
+    const W = Math.max(2, Math.round(img.naturalWidth * scale));
+    const H = Math.max(2, Math.round(img.naturalHeight * scale));
+    const off = document.createElement("canvas");
+    off.width = W;
+    off.height = H;
+    const octx = off.getContext("2d", { willReadFrequently: true });
+    octx.drawImage(img, 0, 0, W, H);
+    const data = octx.getImageData(0, 0, W, H).data;
+    const n = W * H;
+    const zone = new Uint8Array(n);
+    const shade = new Float32Array(n);
+    const alpha = new Uint8Array(n);
+    const mShade = new Float32Array(n);
+    const spec = new Float32Array(n);
+    const lum = new Float32Array(n);
+    const isFabric = new Uint8Array(n);
+    const isMetal = new Uint8Array(n);
+
+    for (let i = 0; i < n; i++) {
+      const r = data[i * 4] / 255;
+      const g = data[i * 4 + 1] / 255;
+      const b = data[i * 4 + 2] / 255;
+      const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      lum[i] = L;
+      const mx = Math.max(r, g, b);
+      const mn = Math.min(r, g, b);
+      const sat = mx > 0 ? (mx - mn) / mx : 0;
+      if (L > 0.1) {
+        isFabric[i] = 1;
+        // warm + saturated = the gold collar ring and belt buckle
+        if (sat > 0.16 && r > b * 1.4 && g > b * 1.08 && r > 0.22) isMetal[i] = 1;
+      }
+      shade[i] = Math.min(1.25, Math.max(0, 0.35 + 1.05 * Math.pow(Math.min(1, Math.max(0, L)), 1.1)));
+      mShade[i] = Math.min(1.9, Math.max(0.08, L / 0.43));
+      spec[i] = Math.min(1, Math.max(0, (L - 0.55) / 0.3)) * 0.6;
+      alpha[i] = Math.round(255 * Math.min(1, Math.max(0, (L - 0.055) / 0.1)));
+    }
+
+    // collar-zone rescue: dim bronze at the ring tips still counts as metal
+    for (let y = Math.floor(H * 0.055); y < H * 0.14; y++) {
+      for (let x = Math.floor(W * 0.395); x < W * 0.605; x++) {
+        const i = y * W + x;
+        if (!isFabric[i] || isMetal[i]) continue;
+        const r = data[i * 4] / 255;
+        const g = data[i * 4 + 1] / 255;
+        const b = data[i * 4 + 2] / 255;
+        const mx = Math.max(r, g, b);
+        const mn = Math.min(r, g, b);
+        const sat = mx > 0 ? (mx - mn) / mx : 0;
+        if (sat > 0.05 && r > b * 1.15 && r > 0.14) isMetal[i] = 1;
+      }
+    }
+
+    // trim cuffs: outer bands of each row's fabric span near the sleeve ends
+    const cuffTop = Math.floor(H * 0.408);
+    const cuffBot = Math.floor(H * 0.472);
+    const rowEdge = new Uint8Array(n);
+    for (let y = cuffTop; y < cuffBot; y++) {
+      let lo = -1;
+      let hi = -1;
+      for (let x = 0; x < W; x++) {
+        if (isFabric[y * W + x]) {
+          if (lo < 0) lo = x;
+          hi = x;
+        }
+      }
+      if (lo < 0 || hi - lo < 10) continue;
+      const band = Math.floor((hi - lo) * 0.075);
+      for (let x = lo; x < lo + band; x++) rowEdge[y * W + x] = 1;
+      for (let x = hi - band; x <= hi; x++) rowEdge[y * W + x] = 1;
+    }
+
+    for (let y = 0; y < H; y++) {
+      const yn = y / H;
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        if (!isFabric[i]) continue;
+        if (isMetal[i]) {
+          zone[i] = ZONE_METAL;
+          alpha[i] = 255;
+          continue;
+        }
+        const xn = x / W;
+        if (yn >= 0.292 && yn <= 0.332 && xn >= 0.35 && xn <= 0.65) {
+          zone[i] = ZONE_ACCENT; // the waist belt band (buckle stays metal)
+        } else if (rowEdge[i] || yn >= 0.895) {
+          zone[i] = ZONE_TRIM; // sleeve cuffs + pant hems
+        } else {
+          zone[i] = ZONE_FIELD;
+        }
+      }
+    }
+
+    garment.W = W;
+    garment.H = H;
+    garment.zone = zone;
+    garment.shade = shade;
+    garment.alpha = alpha;
+    garment.mShade = mShade;
+    garment.spec = spec;
+    garment.src = data;
+    garment.out = new ImageData(W, H);
+  }
+
+  function colorizeGarment() {
+    if (!garment.ready) return;
+    if (garment.queued) return;
+    garment.queued = true;
+    requestAnimationFrame(() => {
+      garment.queued = false;
+      colorizeNow();
+    });
+  }
+
+  function colorizeNow() {
+    if (!garment.ready || !garment.ctx) return;
+    const { zone, shade, alpha, mShade, spec, src, out } = garment;
+    const d = out.data;
+    const n = garment.W * garment.H;
+    const field = hexToRgb(state.colors[1]);
+    const accent = hexToRgb(state.colors[2]);
+    const metal = hexToRgb(state.colors[3]);
+    const trim = hexToRgb(state.colors[4]);
+    for (let i = 0; i < n; i++) {
+      const z = zone[i];
+      const o = i * 4;
+      if (z === ZONE_BG) {
+        d[o + 3] = 0;
+        continue;
+      }
+      if (z === ZONE_METAL) {
+        const ms = mShade[i];
+        const sp = spec[i];
+        const inv = 1 - sp;
+        d[o] = (metal.r * ms * inv + (src[o] / 255) * sp) * 255;
+        d[o + 1] = (metal.g * ms * inv + (src[o + 1] / 255) * sp) * 255;
+        d[o + 2] = (metal.b * ms * inv + (src[o + 2] / 255) * sp) * 255;
+        d[o + 3] = 255;
+        continue;
+      }
+      const c = z === ZONE_FIELD ? field : z === ZONE_ACCENT ? accent : trim;
+      const s = shade[i];
+      d[o] = c.r * s * 255;
+      d[o + 1] = c.g * s * 255;
+      d[o + 2] = c.b * s * 255;
+      d[o + 3] = alpha[i];
+    }
+    garment.ctx.putImageData(out, 0, 0);
   }
 
   function gradientStops() {
@@ -370,14 +581,6 @@
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     toast("Palette strip PNG downloaded.");
-  }
-
-  function setGradient(id, a, b, c) {
-    const stops = document.querySelectorAll(`#${id} stop`);
-    const colors = c ? [a, b, c] : [a, b];
-    stops.forEach((stop, i) => {
-      if (colors[i]) stop.setAttribute("stop-color", colors[i]);
-    });
   }
 
   function renderAll() {
@@ -533,20 +736,15 @@
     ctx.font = "400 22px 'Sora', sans-serif";
     ctx.fillText(themeById(state.themeId).name, 80, 220);
 
-    const svg = document.getElementById("silhouette");
-    const clone = svg.cloneNode(true);
-    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-    clone.setAttribute("width", "520");
-    clone.setAttribute("height", "1040");
-    const xml = new XMLSerializer().serializeToString(clone);
-    const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
-    const img = new Image();
-    await new Promise((resolve, reject) => {
-      img.onload = resolve;
-      img.onerror = reject;
-      img.src = url;
-    });
-    ctx.drawImage(img, 980, 80, 520, 860);
+    if (garment.ready && els.garmentCanvas) {
+      const gh = 860;
+      const gw = Math.round((gh * garment.W) / garment.H);
+      ctx.drawImage(els.garmentCanvas, 1036, 80, gw, gh);
+    } else if (els.garmentPhoto && els.garmentPhoto.naturalWidth > 0) {
+      const gh = 860;
+      const gw = Math.round((gh * els.garmentPhoto.naturalWidth) / els.garmentPhoto.naturalHeight);
+      ctx.drawImage(els.garmentPhoto, 1036, 80, gw, gh);
+    }
 
     const sw = 170;
     const sh = 420;
@@ -674,24 +872,6 @@
     els.swatches.addEventListener("focusin", (e) => highlight(e, true));
     els.swatches.addEventListener("focusout", (e) => highlight(e, false));
 
-    document.getElementById("silhouette").addEventListener("mouseover", (e) => {
-      const part = e.target.closest("[data-role]");
-      if (!part) return;
-      setHot(part.dataset.role, true);
-    });
-    document.getElementById("silhouette").addEventListener("mouseout", (e) => {
-      const part = e.target.closest("[data-role]");
-      if (!part) return;
-      setHot(part.dataset.role, false);
-    });
-    document.getElementById("silhouette").addEventListener("click", (e) => {
-      const part = e.target.closest("[data-role]");
-      if (!part) return;
-      const i = ROLES.findIndex((r) => r.id === part.dataset.role);
-      const row = els.swatches.querySelector(`.swatch[data-index="${i}"] .swatch-hex`);
-      if (row) row.focus();
-    });
-
     els.btnCopyAll.addEventListener("click", () => {
       copyText(allHexBlock(), "All hex codes copied.");
       flashCopied(els.btnCopyAll);
@@ -763,6 +943,7 @@
     document.querySelectorAll(`[data-role="${role}"]`).forEach((el) => {
       el.classList.toggle("is-hot", on);
     });
+    if (els.garmentCanvas) els.garmentCanvas.classList.toggle("is-hot", on);
   }
 
   /* ---------- init ---------- */
@@ -783,6 +964,9 @@
     els.btnDownloadStrip = document.getElementById("btn-download-strip");
     els.btnExport = document.getElementById("btn-export");
     els.btnRename = document.getElementById("btn-rename");
+    els.garmentPhoto = document.getElementById("garment-photo");
+    els.garmentCanvas = document.getElementById("garment-canvas");
+    els.stageGlow = document.getElementById("stage-glowbg");
     els.toast = document.getElementById("toast");
     els.proModal = document.getElementById("pro-modal");
     els.proModalBody = document.getElementById("pro-modal-body");
@@ -797,6 +981,7 @@
     renderThemes();
     bind();
     renderAll();
+    garmentInit();
   }
 
   if (document.readyState === "loading") {

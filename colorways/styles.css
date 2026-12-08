@@ -553,7 +553,17 @@ a:hover {
   z-index: 1;
 }
 
-.silhouette-wrap.is-refreshing .silhouette {
+/* Real garment: the photograph, colorized live on canvas.
+   The canvas shows the garment on transparency over the studio stage;
+   the <img> underneath is the untouched photo, visible until the first
+   colorize pass covers it (and permanently if the engine cannot run). */
+.garment-stage {
+  position: relative;
+  width: min(100%, 21rem);
+  aspect-ratio: 9 / 16;
+}
+
+.silhouette-wrap.is-refreshing .garment-stage {
   animation: stage-pulse 0.38s ease;
 }
 
@@ -562,34 +572,52 @@ a:hover {
   100% { opacity: 1; transform: scale(1); }
 }
 
-.silhouette {
-  width: min(100%, 22rem);
-  height: auto;
-  overflow: visible;
-  transition: opacity 0.3s ease;
-}
-
-.silhouette .part {
-  transition: filter 0.45s ease, opacity 0.3s ease;
-  cursor: pointer;
-}
-
-#silhouette stop {
-  transition: stop-color 0.6s ease;
-}
-
-.silhouette .sheen {
+.stage-glowbg {
+  position: absolute;
+  inset: -6% -14%;
   pointer-events: none;
+  z-index: 0;
 }
 
-.silhouette .part.is-hot,
+.stage-floor {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 4.2%;
+  height: 4.5%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.68) 0%, rgba(0, 0, 0, 0.32) 55%, transparent 72%);
+  filter: blur(5px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.garment-photo,
+.garment-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+}
+
+.garment-photo {
+  object-fit: contain;
+}
+
+.garment-photo.is-covered {
+  visibility: hidden;
+}
+
+.garment-canvas {
+  transition: filter 0.3s ease, opacity 0.3s ease;
+}
+
+.garment-canvas.is-hot {
+  filter: brightness(1.07);
+}
+
 .swatch.is-hot {
   filter: brightness(1.12);
-}
-
-.silhouette .part.is-hot {
-  stroke: var(--gold-soft);
-  stroke-width: 1.5;
 }
 
 /* Swatches */
@@ -1103,7 +1131,7 @@ a:hover {
     min-height: 28rem;
   }
 
-  .silhouette {
+  .garment-stage {
     width: min(100%, 16.5rem);
   }
 
@@ -1140,6 +1168,6 @@ a:hover {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .btn, .silhouette .part, .swatch, #silhouette stop, .palette-strip, .swatch-chip, .theme-chips i, .silhouette, .icon-btn { transition: none; }
-  .stage-live i, .silhouette-wrap.is-refreshing .silhouette, .toast { animation: none; }
+  .btn, .swatch, .palette-strip, .swatch-chip, .theme-chips i, .garment-canvas, .icon-btn { transition: none; }
+  .stage-live i, .silhouette-wrap.is-refreshing .garment-stage, .toast { animation: none; }
 }
