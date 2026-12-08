@@ -367,7 +367,7 @@
   }
 
   function garmentBuild(img) {
-    const MAXW = 720; // >= 2x the CSS display width, so it stays retina-sharp
+    const MAXW = 1152; // full native width of the garment photo — ~3.4x the CSS display width, retina-sharp even on 3x phone screens
     const scale = Math.min(1, MAXW / img.naturalWidth);
     const W = Math.max(2, Math.round(img.naturalWidth * scale));
     const H = Math.max(2, Math.round(img.naturalHeight * scale));
@@ -544,10 +544,12 @@
   async function downloadStrip() {
     const width = 1500;
     const height = 340;
+    const SCALE = 2; // export at 2x: 3000x680 PNG, drawn in logical 1500x340 coordinates
     const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = width * SCALE;
+    canvas.height = height * SCALE;
     const ctx = canvas.getContext("2d");
+    ctx.scale(SCALE, SCALE);
     ctx.fillStyle = "#070709";
     ctx.fillRect(0, 0, width, height);
     const grad = ctx.createLinearGradient(60, 0, width - 60, 0);
@@ -704,10 +706,12 @@
   async function exportPng() {
     const width = 1600;
     const height = 1000;
+    const SCALE = 2; // export at 2x: 3200x2000 PNG, drawn in logical 1600x1000 coordinates
     const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = width * SCALE;
+    canvas.height = height * SCALE;
     const ctx = canvas.getContext("2d");
+    ctx.scale(SCALE, SCALE);
 
     ctx.fillStyle = "#070709";
     ctx.fillRect(0, 0, width, height);
