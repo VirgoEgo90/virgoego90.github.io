@@ -108,8 +108,8 @@ function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout
 function copy(t){navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>toast("Copied "+t.slice(0,40)),()=>toast(t))}
 function dl(c,name){c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},"image/png")}
 function slug(){const st=state();return("neon-sankofa-"+st.m.split(" (")[0]+"-"+st.p+"-"+st.s).toLowerCase().replace(/[^a-z0-9]+/g,"-")}
-function exportSize(w,h,label){const t=document.createElement("canvas");t.width=1024;t.height=1024;draw(t.getContext("2d"),1024,state());
- if(!w){dl(t,slug()+"-tile-1024.png");return}
+function exportSize(w,h,label){const t=document.createElement("canvas");t.width=2048;t.height=2048;draw(t.getContext("2d"),2048,state());
+ if(!w){dl(t,slug()+"-tile-2048.png");return}
  const o=document.createElement("canvas");o.width=w;o.height=h;const c=o.getContext("2d");c.fillStyle=c.createPattern(t,"repeat");const sc=(+$("zoom").value/100)*(Math.max(w,h)/1600);c.setTransform(sc,0,0,sc,0,0);c.fillRect(0,0,w/sc,h/sc);c.setTransform(1,0,0,1,0,0);
  c.font=`600 ${Math.round(w/90)}px Sora, sans-serif`;c.fillStyle="rgba(243,234,215,.55)";c.textAlign="right";c.fillText("Neon Sankofa Pattern Lab",w-w/40,h-w/40);dl(o,slug()+"-"+label+".png")}
 ["motif","palette","density","weight","zoom"].forEach(id=>$(id).addEventListener("input",render));
