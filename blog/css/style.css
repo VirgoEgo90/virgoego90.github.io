@@ -714,7 +714,7 @@ button:focus-visible,
   width: min(calc(100% - 2rem), var(--max));
   margin-inline: auto;
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr 1fr;
   gap: 2rem;
 }
 .footer-brand .wordmark-sankofa { font-size: 1.4rem; }
@@ -1085,3 +1085,36 @@ button:focus-visible,
 /* Footer sits on the cocoa grounding block: wordmark flips to ivory/honey. */
 .footer-brand .wordmark { color: #fbf7ef; }
 .footer-brand .wordmark-neon { color: var(--gold); }
+
+/* --- Professional authority pass (2026-12-29) --- */
+.masthead-meta {
+  margin: 1.1rem 0 0;
+  font-size: 0.95rem;
+  color: var(--paper-dim);
+}
+.masthead-meta strong { color: var(--paper); }
+.masthead-meta a { font-weight: 600; }
+.most-useful { padding-top: 0.5rem; }
+.post-meta a { font-weight: 600; }
+.follow-journal {
+  margin: 2.5rem auto 0;
+  max-width: var(--article);
+  background: var(--night-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.5rem;
+}
+.follow-kicker {
+  font-family: var(--font-wide);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+  margin: 0 0 0.5rem;
+}
+.follow-journal p { margin: 0; color: var(--paper); }
+.follow-journal a { font-weight: 600; }
+@media (prefers-reduced-motion: reduce) {
+  .follow-journal, .masthead-meta { transition: none; }
+}
